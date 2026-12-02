@@ -1,0 +1,2519 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeCoded Wheel — Interactive Decision Spinner</title>
+  <style>
+    /* =========================================================================
+       1. THEME VARIABLES (DARK MODE DEFAULT + LIGHT MODE SUPPORT)
+       ========================================================================= */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #f8fafc;
+      --bg-subtle: #e2e8f0;
+      --bg-subtle-hover: #cbd5e1;
+      --bg-input: #f8fafc;
+      --bg-input-focus: #ffffff;
+      --bg-row-hover: #f1f5f9;
+      --border-light: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-text: #ffffff;
+      --primary-soft: rgba(59, 130, 246, 0.12);
+      --seg-bg: #e2e8f0;
+      --seg-active-bg: #3b82f6;
+      --seg-active-text: #ffffff;
+      --hub-bg: #ffffff;
+      --hub-text: #0f172a;
+      --hub-border: #e2e8f0;
+      --danger: #e11d48;
+      --danger-bg: #fff1f2;
+      --danger-hover: #ffe4e6;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 40px -10px rgba(15, 23, 42, 0.22);
+    }
+
+    html[data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-surface: #131c31;
+      --bg-surface-alt: #1e293b;
+      --bg-subtle: #1e293b;
+      --bg-subtle-hover: #334155;
+      --bg-input: #0f172a;
+      --bg-input-focus: #1e293b;
+      --bg-row-hover: #1e293b;
+      --border-light: #1e293b;
+      --border-strong: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #64748b;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-text: #ffffff;
+      --primary-soft: rgba(59, 130, 246, 0.18);
+      --seg-bg: #0f172a;
+      --seg-active-bg: #3b82f6;
+      --seg-active-text: #ffffff;
+      --hub-bg: #0f172a;
+      --hub-text: #f8fafc;
+      --hub-border: #334155;
+      --danger: #fb7185;
+      --danger-bg: rgba(244, 63, 94, 0.14);
+      --danger-hover: rgba(244, 63, 94, 0.24);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 24px 48px -10px rgba(0, 0, 0, 0.65);
+    }
+
+    /* =========================================================================
+       2. BASE & RESET STYLES
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* =========================================================================
+       3. HEADER NAVIGATION
+       ========================================================================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-title span {
+      color: var(--primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preset-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .preset-select {
+      appearance: none;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 8px 34px 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .preset-select:hover {
+      background-color: var(--bg-subtle-hover);
+    }
+
+    .preset-select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .preset-chevron {
+      position: absolute;
+      right: 10px;
+      pointer-events: none;
+      color: var(--text-secondary);
+    }
+
+    .icon-btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--bg-subtle-hover);
+      color: var(--text-primary);
+    }
+
+    .primary-btn {
+      height: 38px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      background-color: var(--primary);
+      color: var(--primary-text);
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .primary-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    /* =========================================================================
+       4. MAIN WORKSPACE GRID
+       ========================================================================= */
+    .main-container {
+      flex: 1;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+      display: grid;
+      grid-template-columns: 1fr 440px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .main-container {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+    }
+
+    /* =========================================================================
+       5. LEFT COLUMN: WHEEL STAGE
+       ========================================================================= */
+    .wheel-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .wheel-title-bar {
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .wheel-title-input {
+      width: 100%;
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      padding: 6px 12px;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .wheel-title-input:hover {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-light);
+    }
+
+    .wheel-title-input:focus {
+      outline: none;
+      background-color: var(--bg-input-focus);
+      border-color: var(--primary);
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .wheel-shadow-ring {
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      box-shadow: 0 14px 36px -6px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    #wheelCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    /* Right-Edge Pointer */
+    .wheel-pointer {
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 15;
+      pointer-events: none;
+      filter: drop-shadow(-3px 3px 5px rgba(0, 0, 0, 0.35));
+      transition: transform 0.08s ease-out;
+    }
+
+    .wheel-pointer.tick {
+      transform: translateY(-50%) rotate(-15deg);
+    }
+
+    /* Center Spin Hub Button */
+    .spin-hub-btn {
+      position: absolute;
+      z-index: 10;
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background: var(--hub-bg);
+      color: var(--hub-text);
+      font-weight: 900;
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+      border: 4px solid var(--hub-border);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .spin-hub-btn:hover:not(:disabled) {
+      transform: scale(1.07);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+    }
+
+    .spin-hub-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .wheel-controls-bar {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* High-contrast primary action button for #quickSpinBtn */
+    .btn-spin-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background-color: var(--primary);
+      color: var(--primary-text);
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .btn-spin-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-spin-primary:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .shortcut-hint {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* =========================================================================
+       6. RIGHT COLUMN: CONTROL PANEL CARD
+       ========================================================================= */
+    .control-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    /* Tabs Header */
+    .tabs-header {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 8px;
+      background: var(--bg-input);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: var(--radius-md);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .badge-count {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .tab-btn.active .badge-count {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Tab Body */
+    .tab-content {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Add Choice Form */
+    .add-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .text-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .text-input:focus {
+      outline: none;
+      background: var(--bg-input-focus);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    .add-submit-btn {
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      background: var(--primary);
+      color: var(--primary-text);
+      font-size: 0.875rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.15s;
+    }
+
+    .add-submit-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Toolbar Row (List/Bulk + Shuffle/Sort/Clear) */
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .segmented-control {
+      display: inline-flex;
+      background: var(--seg-bg);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .seg-btn:hover:not(.active) {
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+
+    .seg-btn.active {
+      background: var(--seg-active-bg);
+      color: var(--seg-active-text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .action-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .chip-btn:hover {
+      background: var(--bg-subtle-hover);
+      color: var(--text-primary);
+    }
+
+    .chip-btn.danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .chip-btn.danger:hover {
+      background: var(--danger-hover);
+    }
+
+    /* Choices List */
+    .choices-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .choice-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 6px 10px;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .choice-row:hover {
+      background: var(--bg-row-hover);
+      border-color: var(--border-strong);
+    }
+
+    .color-swatch-wrap {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid var(--bg-surface);
+      box-shadow: 0 0 0 1px var(--border-strong);
+    }
+
+    .color-swatch-input {
+      position: absolute;
+      inset: -6px;
+      width: 36px;
+      height: 36px;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      background: none;
+    }
+
+    .choice-text-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .choice-text-input:focus {
+      outline: none;
+      background: var(--bg-input-focus);
+      border-color: var(--primary);
+    }
+
+    .row-controls {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .row-icon-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .row-icon-btn:hover:not(:disabled) {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .row-icon-btn.delete:hover {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    /* Bulk Editor */
+    .bulk-textarea {
+      width: 100%;
+      min-height: 260px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      line-height: 1.6;
+      color: var(--text-primary);
+      resize: vertical;
+    }
+
+    .bulk-textarea:focus {
+      outline: none;
+      background: var(--bg-input-focus);
+      border-color: var(--primary);
+    }
+
+    /* Empty Placeholder */
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      background: var(--bg-input);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+    }
+
+    .empty-state-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .empty-state-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       7. SETTINGS TAB STYLES
+       ========================================================================= */
+    .setting-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .setting-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .setting-desc {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .value-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .range-slider {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .palette-card {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-light);
+      background: var(--bg-input);
+      text-align: left;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .palette-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .palette-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .palette-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .palette-card.active .palette-name {
+      color: var(--primary);
+    }
+
+    .palette-dots {
+      display: flex;
+      gap: 4px;
+    }
+
+    .palette-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border-light);
+      margin: 2px 0;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-round {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--border-strong);
+      border-radius: 999px;
+      transition: background-color 0.2s;
+    }
+
+    .slider-round::before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s;
+    }
+
+    .switch input:checked + .slider-round {
+      background-color: var(--primary);
+    }
+
+    .switch input:checked + .slider-round::before {
+      transform: translateX(20px);
+    }
+
+    /* =========================================================================
+       8. RESULTS TAB STYLES
+       ========================================================================= */
+    .results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .result-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+    }
+
+    .result-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .result-num {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      width: 24px;
+      flex-shrink: 0;
+    }
+
+    .result-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .result-text {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-time {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       9. TOASTS, CONFETTI & WINNER MODAL
+       ========================================================================= */
+    #toastContainer {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: popIn 0.22s ease forwards;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-xl);
+      max-width: 420px;
+      width: 100%;
+      padding: 32px 24px 24px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .modal-accent-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: var(--primary);
+    }
+
+    .trophy-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #f59e0b;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-subtitle {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .modal-winner-title {
+      font-size: 1.85rem;
+      font-weight: 900;
+      color: var(--text-primary);
+      word-break: break-word;
+      margin-bottom: 24px;
+      line-height: 1.2;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 700;
+      transition: background-color 0.15s;
+    }
+
+    .modal-btn.secondary {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .modal-btn.secondary:hover {
+      background: var(--danger-hover);
+    }
+
+    .modal-btn.primary {
+      background: var(--primary);
+      color: var(--primary-text);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .modal-btn.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 45;
+    }
+
+    @media (max-width: 480px) {
+      .share-text-desktop,
+      .theme-text-desktop {
+        display: none;
+      }
+      .spin-hub-btn {
+        width: 62px;
+        height: 62px;
+        font-size: 0.85rem;
+      }
+      .wheel-title-input {
+        font-size: 1.15rem;
+      }
+    }
+  </style>
+  <script>
+    // Apply saved theme immediately to prevent flash (defaults to dark mode)
+    (function () {
+      try {
+        const saved = localStorage.getItem('vibecoded_wheel_state_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.settings && parsed.settings.darkMode === false) {
+            document.documentElement.setAttribute('data-theme', 'light');
+            return;
+          }
+        }
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', 'dark');
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- Confetti Overlay -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Toast Container -->
+  <div id="toastContainer"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="#" class="brand" onclick="return false;">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/>
+          </svg>
+        </div>
+        <span class="brand-title">VibeCoded<span>Wheel</span></span>
+      </a>
+
+      <div class="header-actions">
+        <!-- Preset Loader -->
+        <div class="preset-wrapper">
+          <select id="presetSelect" aria-label="Load Preset Wheel" class="preset-select">
+            <option value="">Load Preset...</option>
+            <option value="dinner">What's for Dinner?</option>
+            <option value="yesno">Yes or No</option>
+            <option value="movie">Movie Night Genre</option>
+            <option value="dice">Roll a 6-Sided Die</option>
+            <option value="workout">Quick Workout</option>
+            <option value="prize">Prize Giveaway</option>
+          </select>
+          <svg class="preset-chevron" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+
+        <!-- Dark Mode Toggle -->
+        <button id="themeToggleBtn" type="button" title="Toggle Dark Mode" class="icon-btn">
+          <!-- Sun icon shown in dark mode to switch to light -->
+          <svg id="iconSun" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+          <!-- Moon icon shown in light mode to switch to dark -->
+          <svg id="iconMoon" width="18" height="18" class="hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+          <span id="themeToggleLabel" class="theme-text-desktop">Light</span>
+        </button>
+
+        <!-- Mute Toggle -->
+        <button id="muteBtn" type="button" title="Toggle Sound" class="icon-btn">
+          <svg id="iconSoundOn" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <svg id="iconSoundOff" width="18" height="18" class="hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+          </svg>
+        </button>
+
+        <!-- Share URL Button -->
+        <button id="shareBtn" type="button" class="primary-btn">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+          </svg>
+          <span class="share-text-desktop">Share</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="main-container">
+
+    <!-- Left Column: Wheel Stage -->
+    <section class="wheel-stage">
+      <!-- Editable Wheel Title -->
+      <div class="wheel-title-bar">
+        <input
+          id="wheelTitleInput"
+          type="text"
+          value="What's for Dinner?"
+          maxlength="60"
+          aria-label="Wheel Title"
+          class="wheel-title-input"
+        />
+      </div>
+
+      <!-- Wheel Canvas & Pointer Wrapper -->
+      <div id="wheelContainer" class="wheel-wrapper">
+        <div class="wheel-shadow-ring"></div>
+        <canvas id="wheelCanvas"></canvas>
+
+        <!-- Right-edge Indicator Pointer -->
+        <div id="wheelPointer" class="wheel-pointer">
+          <svg width="44" height="44" viewBox="0 0 44 44" fill="none">
+            <path d="M4 22L38 6C40.2 5 42 6.6 42 9V35C42 37.4 40.2 39 38 38L4 22Z" fill="#ef4444" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="33" cy="22" r="4" fill="#ffffff"/>
+          </svg>
+        </div>
+
+        <!-- Center Spin Hub -->
+        <button id="spinCenterBtn" type="button" aria-label="Spin the wheel" class="spin-hub-btn">
+          SPIN
+        </button>
+      </div>
+
+      <!-- Quick Action Bar -->
+      <div class="wheel-controls-bar">
+        <button id="quickSpinBtn" type="button" class="btn-spin-primary">
+          <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>
+          </svg>
+          Spin Now
+        </button>
+        <span class="shortcut-hint">or press <kbd class="kbd">Space</kbd></span>
+      </div>
+    </section>
+
+    <!-- Right Column: Control Panel -->
+    <section class="control-panel">
+      <!-- Panel Tabs -->
+      <div class="tabs-header">
+        <button type="button" data-tab="choices" class="tab-btn active">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+          Choices
+          <span id="sliceCountBadge" class="badge-count">8</span>
+        </button>
+
+        <button type="button" data-tab="settings" class="tab-btn">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          Settings
+        </button>
+
+        <button type="button" data-tab="results" class="tab-btn">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          Results
+          <span id="resultsCountBadge" class="badge-count">0</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: CHOICES -->
+      <div id="tab-choices" class="tab-content">
+        <!-- Quick Add Form -->
+        <form id="addChoiceForm" class="add-form">
+          <input
+            id="newChoiceInput"
+            type="text"
+            placeholder="Add a new choice..."
+            maxlength="50"
+            class="text-input"
+          />
+          <button type="submit" class="add-submit-btn">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            Add
+          </button>
+        </form>
+
+        <!-- Mode Toggle & Utilities -->
+        <div class="toolbar-row">
+          <div class="segmented-control">
+            <button id="modeListBtn" type="button" class="seg-btn active">List</button>
+            <button id="modeBulkBtn" type="button" class="seg-btn">Bulk Edit</button>
+          </div>
+
+          <div class="action-chips">
+            <button id="shuffleBtn" type="button" title="Shuffle Choices" class="chip-btn">
+              <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+              </svg>
+              Shuffle
+            </button>
+            <button id="sortBtn" type="button" title="Sort A-Z" class="chip-btn">
+              <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
+              </svg>
+              Sort
+            </button>
+            <button id="clearAllBtn" type="button" title="Clear All" class="chip-btn danger">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Individual List View -->
+        <div id="choicesListContainer" class="choices-list"></div>
+
+        <!-- Bulk Textarea View -->
+        <div id="bulkEditContainer" class="hidden">
+          <textarea
+            id="bulkTextarea"
+            rows="11"
+            placeholder="Enter one choice per line..."
+            class="bulk-textarea"
+          ></textarea>
+          <p class="setting-desc" style="margin-top: 6px;">
+            Each line automatically creates a slice on the wheel.
+          </p>
+        </div>
+      </div>
+
+      <!-- TAB 2: SETTINGS -->
+      <div id="tab-settings" class="tab-content hidden">
+        <!-- Spin Duration -->
+        <div class="setting-block">
+          <div class="setting-row-between">
+            <label for="durationSlider" class="setting-title">Spin Duration</label>
+            <span id="durationValueLabel" class="value-pill">5 seconds</span>
+          </div>
+          <input id="durationSlider" type="range" min="2" max="15" step="1" value="5" class="range-slider" />
+          <div class="range-labels">
+            <span>Fast (2s)</span>
+            <span>Normal (5s)</span>
+            <span>Dramatic (15s)</span>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Color Themes -->
+        <div class="setting-block">
+          <span class="setting-title">Color Theme</span>
+          <div id="paletteGrid" class="palette-grid"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Auto-remove Winner Toggle -->
+        <div class="setting-row-between">
+          <div>
+            <p class="setting-title">Eliminate Winner Automatically</p>
+            <p class="setting-desc">Remove winning slice after each spin</p>
+          </div>
+          <label class="switch">
+            <input id="autoRemoveToggle" type="checkbox" />
+            <span class="slider-round"></span>
+          </label>
+        </div>
+
+        <!-- Sound Toggle -->
+        <div class="setting-row-between">
+          <div>
+            <p class="setting-title">Tick &amp; Celebration Sounds</p>
+            <p class="setting-desc">Synthesized Web Audio sound effects</p>
+          </div>
+          <label class="switch">
+            <input id="soundSettingsToggle" type="checkbox" checked />
+            <span class="slider-round"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- TAB 3: RESULTS -->
+      <div id="tab-results" class="tab-content hidden">
+        <div class="setting-row-between">
+          <h3 class="setting-title">Spin Results</h3>
+          <button id="clearResultsBtn" type="button" class="chip-btn danger">
+            Clear Results
+          </button>
+        </div>
+
+        <div id="resultsListContainer" class="results-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Winner Announcement Modal -->
+  <div id="winnerModal" class="modal-backdrop hidden">
+    <div id="winnerModalCard" class="modal-card">
+      <div id="modalAccentBar" class="modal-accent-bar"></div>
+
+      <div class="trophy-badge">
+        <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+        </svg>
+      </div>
+
+      <p class="modal-subtitle">The Wheel Has Chosen</p>
+      <h2 id="winnerTextDisplay" class="modal-winner-title">Winner</h2>
+
+      <div class="modal-actions">
+        <button id="modalRemoveBtn" type="button" class="modal-btn secondary">
+          Remove Choice
+        </button>
+        <button id="modalDoneBtn" type="button" class="modal-btn primary">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. COLOR PALETTES & PRESETS
+    // =========================================================================
+    const PALETTES = {
+      vibrant: {
+        name: 'Vibrant Classic',
+        colors: ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899']
+      },
+      pastel: {
+        name: 'Soft Pastel',
+        colors: ['#fda4af', '#fdba74', '#fde047', '#86efac', '#67e8f9', '#93c5fd', '#c4b5fd', '#f0abfc']
+      },
+      sunset: {
+        name: 'Warm Sunset',
+        colors: ['#be123c', '#e11d48', '#f97316', '#f59e0b', '#eab308', '#d97706', '#9f1239', '#fb7185']
+      },
+      ocean: {
+        name: 'Ocean Breeze',
+        colors: ['#0f766e', '#0d9488', '#0891b2', '#0284c7', '#2563eb', '#4f46e5', '#06b6d4', '#38bdf8']
+      },
+      monochrome: {
+        name: 'Slate & Indigo',
+        colors: ['#1e293b', '#334155', '#475569', '#64748b', '#3b82f6', '#2563eb', '#1d4ed8', '#60a5fa']
+      }
+    };
+
+    const PRESETS = {
+      dinner: {
+        title: "What's for Dinner?",
+        items: ['Tacos', 'Sushi', 'Wood-Fired Pizza', 'Thai Curry', 'Burgers & Fries', 'Mediterranean Bowl', 'Ramen', 'Pasta Carbonara']
+      },
+      yesno: {
+        title: 'Yes or No?',
+        items: ['YES', 'NO', 'YES', 'NO', 'MAYBE', 'ASK AGAIN']
+      },
+      movie: {
+        title: 'Movie Night Genre',
+        items: ['Sci-Fi', 'Action Thriller', 'Comedy', 'Mystery', 'Animated', 'Documentary', 'Fantasy', 'Classic 80s']
+      },
+      dice: {
+        title: 'Roll a 6-Sided Die',
+        items: ['1', '2', '3', '4', '5', '6']
+      },
+      workout: {
+        title: 'Quick 5-Min Break',
+        items: ['20 Jumping Jacks', '15 Push-ups', '30s Plank', '15 Air Squats', 'Stretch & Breathe', '20 High Knees']
+      },
+      prize: {
+        title: 'Prize Giveaway',
+        items: ['$50 Gift Card', 'Free Coffee', 'Spin Again', 'Mystery Box', 'Extra Day Off', 'VIP Badge']
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const STORAGE_KEY = 'vibecoded_wheel_state_v1';
+
+    let state = {
+      title: "What's for Dinner?",
+      items: [],
+      settings: {
+        duration: 5,
+        palette: 'vibrant',
+        autoRemove: false,
+        soundEnabled: true,
+        darkMode: true
+      },
+      results: []
+    };
+
+    let currentRotation = 0; // radians
+    let isSpinning = false;
+    let lastWinnerIndex = null;
+    let lastTickSliceIndex = -1;
+    let activeMode = 'list'; // 'list' | 'bulk'
+
+    // =========================================================================
+    // 3. DOM REFERENCES
+    // =========================================================================
+    const wheelCanvas = document.getElementById('wheelCanvas');
+    const ctx = wheelCanvas.getContext('2d');
+    const wheelContainer = document.getElementById('wheelContainer');
+    const wheelPointer = document.getElementById('wheelPointer');
+    const wheelTitleInput = document.getElementById('wheelTitleInput');
+    const spinCenterBtn = document.getElementById('spinCenterBtn');
+    const quickSpinBtn = document.getElementById('quickSpinBtn');
+
+    const presetSelect = document.getElementById('presetSelect');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const iconSun = document.getElementById('iconSun');
+    const iconMoon = document.getElementById('iconMoon');
+    const themeToggleLabel = document.getElementById('themeToggleLabel');
+    const muteBtn = document.getElementById('muteBtn');
+    const iconSoundOn = document.getElementById('iconSoundOn');
+    const iconSoundOff = document.getElementById('iconSoundOff');
+    const shareBtn = document.getElementById('shareBtn');
+
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabContents = {
+      choices: document.getElementById('tab-choices'),
+      settings: document.getElementById('tab-settings'),
+      results: document.getElementById('tab-results')
+    };
+
+    const addChoiceForm = document.getElementById('addChoiceForm');
+    const newChoiceInput = document.getElementById('newChoiceInput');
+    const sliceCountBadge = document.getElementById('sliceCountBadge');
+    const modeListBtn = document.getElementById('modeListBtn');
+    const modeBulkBtn = document.getElementById('modeBulkBtn');
+    const choicesListContainer = document.getElementById('choicesListContainer');
+    const bulkEditContainer = document.getElementById('bulkEditContainer');
+    const bulkTextarea = document.getElementById('bulkTextarea');
+
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const sortBtn = document.getElementById('sortBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+
+    const durationSlider = document.getElementById('durationSlider');
+    const durationValueLabel = document.getElementById('durationValueLabel');
+    const paletteGrid = document.getElementById('paletteGrid');
+    const autoRemoveToggle = document.getElementById('autoRemoveToggle');
+    const soundSettingsToggle = document.getElementById('soundSettingsToggle');
+
+    const resultsCountBadge = document.getElementById('resultsCountBadge');
+    const resultsListContainer = document.getElementById('resultsListContainer');
+    const clearResultsBtn = document.getElementById('clearResultsBtn');
+
+    const winnerModal = document.getElementById('winnerModal');
+    const modalAccentBar = document.getElementById('modalAccentBar');
+    const winnerTextDisplay = document.getElementById('winnerTextDisplay');
+    const modalRemoveBtn = document.getElementById('modalRemoveBtn');
+    const modalDoneBtn = document.getElementById('modalDoneBtn');
+    const toastContainer = document.getElementById('toastContainer');
+
+    // =========================================================================
+    // 4. WEB AUDIO API SOUND ENGINE (ZERO EXTERNAL FILES)
+    // =========================================================================
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTickSound() {
+      if (!state.settings.soundEnabled) return;
+      const ac = getAudioContext();
+      if (!ac) return;
+
+      try {
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.038);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+
+        osc.connect(gain);
+        gain.connect(ac.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.04);
+      } catch (e) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    function playWinSound() {
+      if (!state.settings.soundEnabled) return;
+      const ac = getAudioContext();
+      if (!ac) return;
+
+      try {
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+          const now = ac.currentTime + idx * 0.09;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.2, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+          osc.connect(gain);
+          gain.connect(ac.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.48);
+        });
+      } catch (e) {
+        // Ignore audio errors
+      }
+    }
+
+    // =========================================================================
+    // 5. COLOR & CONTRAST UTILITIES
+    // =========================================================================
+    function getContrastColor(hexColor) {
+      const hex = hexColor.replace('#', '');
+      const r = parseInt(hex.substring(0, 2), 16) || 0;
+      const g = parseInt(hex.substring(2, 4), 16) || 0;
+      const b = parseInt(hex.substring(4, 6), 16) || 0;
+      const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+      return yiq >= 145 ? '#0f172a' : '#ffffff';
+    }
+
+    function getPaletteColor(index, paletteKey = state.settings.palette) {
+      const pal = PALETTES[paletteKey] || PALETTES.vibrant;
+      return pal.colors[index % pal.colors.length];
+    }
+
+    function applyPaletteToAllItems(paletteKey) {
+      state.settings.palette = paletteKey;
+      state.items.forEach((item, idx) => {
+        item.color = getPaletteColor(idx, paletteKey);
+      });
+    }
+
+    // =========================================================================
+    // 6. PERSISTENCE & URL SHARING
+    // =========================================================================
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Storage quota or private mode fallback
+      }
+    }
+
+    function loadInitialState() {
+      // 1. Check URL query parameter ?wheel=...
+      const params = new URLSearchParams(window.location.search);
+      const sharedData = params.get('wheel');
+      if (sharedData) {
+        try {
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(sharedData))));
+          if (decoded && Array.isArray(decoded.items) && decoded.items.length > 0) {
+            state.title = decoded.title || 'Shared Wheel';
+            state.settings.palette = decoded.palette || 'vibrant';
+            state.items = decoded.items.map((text, idx) => ({
+              id: generateId(),
+              text: String(text),
+              color: getPaletteColor(idx, state.settings.palette)
+            }));
+            window.history.replaceState({}, document.title, window.location.pathname);
+            showToast('Loaded shared wheel!');
+            return;
+          }
+        } catch (e) {
+          console.warn('Invalid shared wheel URL data.');
+        }
+      }
+
+      // 2. Check localStorage
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.items)) {
+            const migratedResults = Array.isArray(parsed.results)
+              ? parsed.results
+              : Array.isArray(parsed.history)
+                ? parsed.history
+                : [];
+            state = {
+              title: parsed.title || "What's for Dinner?",
+              items: parsed.items,
+              settings: {
+                ...state.settings,
+                ...(parsed.settings || {}),
+                darkMode: parsed.settings && typeof parsed.settings.darkMode === 'boolean'
+                  ? parsed.settings.darkMode
+                  : true
+              },
+              results: migratedResults
+            };
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not read saved wheel state.');
+      }
+
+      // 3. Default preset
+      loadPreset('dinner', false);
+    }
+
+    function generateShareLink() {
+      const payload = {
+        title: state.title,
+        palette: state.settings.palette,
+        items: state.items.map(i => i.text)
+      };
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      const shareUrl = `${window.location.origin}${window.location.pathname}?wheel=${encoded}`;
+
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Shareable link copied to clipboard!');
+      } catch (err) {
+        showToast('Could not copy link automatically.');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // =========================================================================
+    // 7. HTML5 CANVAS WHEEL RENDERER (HIGH-DPI)
+    // =========================================================================
+    function resizeWheelCanvas() {
+      const rect = wheelContainer.getBoundingClientRect();
+      const size = Math.max(240, Math.floor(rect.width));
+      const dpr = window.devicePixelRatio || 1;
+
+      wheelCanvas.width = size * dpr;
+      wheelCanvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWheel();
+    }
+
+    function drawWheel() {
+      const rect = wheelContainer.getBoundingClientRect();
+      const size = Math.max(240, Math.floor(rect.width));
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 10;
+
+      ctx.clearRect(0, 0, size, size);
+
+      const items = state.items;
+      const count = items.length;
+      const isDark = state.settings.darkMode !== false;
+
+      if (count === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = isDark ? '#1e293b' : '#e2e8f0';
+        ctx.fill();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = isDark ? '#334155' : '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+        ctx.font = '600 16px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Add choices to spin!', cx, cy - 52);
+        return;
+      }
+
+      const arc = (Math.PI * 2) / count;
+
+      // Draw Slices
+      for (let i = 0; i < count; i++) {
+        const startAngle = currentRotation + i * arc;
+        const endAngle = startAngle + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+
+        ctx.fillStyle = items[i].color;
+        ctx.fill();
+
+        // Slice border line
+        ctx.lineWidth = count > 24 ? 1 : 2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.stroke();
+
+        // Draw Radial Text
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + arc / 2);
+
+        const textColor = getContrastColor(items[i].color);
+        ctx.fillStyle = textColor;
+
+        const baseFontSize = count <= 6 ? 18 : count <= 12 ? 15 : count <= 20 ? 12 : 10;
+        const scaledFontSize = Math.max(9, Math.round((baseFontSize * size) / 480));
+        ctx.font = `700 ${scaledFontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        const maxTextWidth = radius * 0.62;
+        let label = items[i].text;
+        while (ctx.measureText(label).width > maxTextWidth && label.length > 2) {
+          label = label.slice(0, -1);
+        }
+        if (label !== items[i].text) {
+          label = label.slice(0, -1) + '…';
+        }
+
+        ctx.fillText(label, radius - 22, 0);
+        ctx.restore();
+      }
+
+      // Outer Rim
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = isDark ? '#334155' : '#ffffff';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius - 3.5, 0, Math.PI * 2);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(15, 23, 42, 0.12)';
+      ctx.stroke();
+
+      // Rim Pegs at Slice Boundaries
+      if (count <= 36) {
+        for (let i = 0; i < count; i++) {
+          const pegAngle = currentRotation + i * arc;
+          const px = cx + Math.cos(pegAngle) * (radius - 3.5);
+          const py = cy + Math.sin(pegAngle) * (radius - 3.5);
+
+          ctx.beginPath();
+          ctx.arc(px, py, 3, 0, Math.PI * 2);
+          ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+          ctx.fill();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. SPIN PHYSICS & WINNER CALCULATION
+    // =========================================================================
+    function getSliceIndexAtPointer(rotationRad, count) {
+      if (count === 0) return -1;
+      const twoPi = Math.PI * 2;
+      const arc = twoPi / count;
+      const normalized = ((rotationRad % twoPi) + twoPi) % twoPi;
+      const pointerAngleOnWheel = (twoPi - normalized) % twoPi;
+      return Math.floor(pointerAngleOnWheel / arc) % count;
+    }
+
+    function spinWheel() {
+      if (isSpinning) return;
+      if (state.items.length < 2) {
+        showToast('Add at least 2 choices to spin!');
+        return;
+      }
+
+      getAudioContext();
+
+      isSpinning = true;
+      spinCenterBtn.disabled = true;
+      quickSpinBtn.disabled = true;
+
+      const durationMs = state.settings.duration * 1000;
+      const startRotation = currentRotation;
+      const extraSpins = 5 + Math.floor(Math.random() * 5);
+      const randomOffset = Math.random() * Math.PI * 2;
+      const totalDelta = extraSpins * Math.PI * 2 + randomOffset;
+      const startTime = performance.now();
+
+      lastTickSliceIndex = getSliceIndexAtPointer(currentRotation, state.items.length);
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / durationMs, 1);
+
+        // Quintic ease-out deceleration
+        const easeOut = 1 - Math.pow(1 - progress, 5);
+        currentRotation = startRotation + totalDelta * easeOut;
+
+        // Tick detection
+        const currentSlice = getSliceIndexAtPointer(currentRotation, state.items.length);
+        if (currentSlice !== lastTickSliceIndex) {
+          lastTickSliceIndex = currentSlice;
+          playTickSound();
+          triggerPointerTick();
+        }
+
+        drawWheel();
+
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          isSpinning = false;
+          spinCenterBtn.disabled = false;
+          quickSpinBtn.disabled = false;
+          handleSpinComplete();
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    function triggerPointerTick() {
+      wheelPointer.classList.add('tick');
+      clearTimeout(wheelPointer._tickTimer);
+      wheelPointer._tickTimer = setTimeout(() => {
+        wheelPointer.classList.remove('tick');
+      }, 65);
+    }
+
+    function handleSpinComplete() {
+      const winnerIdx = getSliceIndexAtPointer(currentRotation, state.items.length);
+      if (winnerIdx < 0 || !state.items[winnerIdx]) return;
+
+      lastWinnerIndex = winnerIdx;
+      const winnerItem = state.items[winnerIdx];
+
+      playWinSound();
+      launchConfetti();
+      addResultEntry(winnerItem);
+
+      modalAccentBar.style.backgroundColor = winnerItem.color;
+      winnerTextDisplay.textContent = winnerItem.text;
+      modalRemoveBtn.style.display = state.items.length > 1 ? 'block' : 'none';
+      winnerModal.classList.remove('hidden');
+
+      if (state.settings.autoRemove && state.items.length > 1) {
+        removeChoiceByIndex(winnerIdx);
+        modalRemoveBtn.style.display = 'none';
+        showToast(`"${winnerItem.text}" was automatically removed.`);
+      }
+    }
+
+    // =========================================================================
+    // 9. UI RENDERING & CHOICE OPERATIONS
+    // =========================================================================
+    function generateId() {
+      return Math.random().toString(36).substring(2, 9);
+    }
+
+    function applyTheme() {
+      const isDark = state.settings.darkMode !== false;
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      iconSun.classList.toggle('hidden', !isDark);
+      iconMoon.classList.toggle('hidden', isDark);
+      themeToggleLabel.textContent = isDark ? 'Light' : 'Dark';
+    }
+
+    function syncAllUI() {
+      applyTheme();
+      wheelTitleInput.value = state.title;
+      sliceCountBadge.textContent = state.items.length;
+
+      iconSoundOn.classList.toggle('hidden', !state.settings.soundEnabled);
+      iconSoundOff.classList.toggle('hidden', state.settings.soundEnabled);
+      soundSettingsToggle.checked = state.settings.soundEnabled;
+
+      durationSlider.value = state.settings.duration;
+      durationValueLabel.textContent = `${state.settings.duration} second${state.settings.duration === 1 ? '' : 's'}`;
+      autoRemoveToggle.checked = state.settings.autoRemove;
+
+      renderPaletteGrid();
+      renderChoicesList();
+      syncBulkTextarea();
+      renderResultsList();
+      drawWheel();
+      saveState();
+    }
+
+    function renderChoicesList() {
+      sliceCountBadge.textContent = state.items.length;
+      choicesListContainer.innerHTML = '';
+
+      if (state.items.length === 0) {
+        choicesListContainer.innerHTML = `
+          <div class="empty-state">
+            <p class="empty-state-title">Your wheel is empty</p>
+            <p class="empty-state-sub">Add choices above or load a preset from the top menu.</p>
+          </div>
+        `;
+        return;
+      }
+
+      state.items.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'choice-row';
+        row.innerHTML = `
+          <div class="color-swatch-wrap" style="background-color: ${item.color};" title="Change slice color">
+            <input type="color" value="${item.color}" data-index="${index}" class="color-swatch-input" />
+          </div>
+          <input type="text" value="${escapeHtml(item.text)}" data-index="${index}" maxlength="50" class="choice-text-input" />
+          <div class="row-controls">
+            <button type="button" data-action="up" data-index="${index}" title="Move Up" class="row-icon-btn" ${index === 0 ? 'disabled' : ''}>
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+            </button>
+            <button type="button" data-action="down" data-index="${index}" title="Move Down" class="row-icon-btn" ${index === state.items.length - 1 ? 'disabled' : ''}>
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <button type="button" data-action="delete" data-index="${index}" title="Delete Choice" class="row-icon-btn delete">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+        `;
+        choicesListContainer.appendChild(row);
+      });
+    }
+
+    function syncBulkTextarea() {
+      bulkTextarea.value = state.items.map(i => i.text).join('\n');
+    }
+
+    function renderPaletteGrid() {
+      paletteGrid.innerHTML = '';
+      Object.entries(PALETTES).forEach(([key, pal]) => {
+        const isSelected = state.settings.palette === key;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `palette-card ${isSelected ? 'active' : ''}`;
+
+        const dotsHtml = pal.colors
+          .slice(0, 6)
+          .map(c => `<span class="palette-dot" style="background-color: ${c}"></span>`)
+          .join('');
+
+        btn.innerHTML = `
+          <span class="palette-name">${pal.name}</span>
+          <div class="palette-dots">${dotsHtml}</div>
+        `;
+
+        btn.addEventListener('click', () => {
+          applyPaletteToAllItems(key);
+          syncAllUI();
+        });
+
+        paletteGrid.appendChild(btn);
+      });
+    }
+
+    function addChoice(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      const color = getPaletteColor(state.items.length);
+      state.items.push({ id: generateId(), text: trimmed, color });
+      syncAllUI();
+    }
+
+    function removeChoiceByIndex(index) {
+      if (index < 0 || index >= state.items.length) return;
+      state.items.splice(index, 1);
+      syncAllUI();
+    }
+
+    function loadPreset(key, notify = true) {
+      const preset = PRESETS[key];
+      if (!preset) return;
+      state.title = preset.title;
+      state.items = preset.items.map((text, idx) => ({
+        id: generateId(),
+        text,
+        color: getPaletteColor(idx)
+      }));
+      currentRotation = 0;
+      syncAllUI();
+      if (notify) showToast(`Loaded "${preset.title}" preset`);
+    }
+
+    // =========================================================================
+    // 10. RESULTS LOG
+    // =========================================================================
+    function addResultEntry(item) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      state.results.unshift({
+        text: item.text,
+        color: item.color,
+        time: timeStr
+      });
+      if (state.results.length > 50) {
+        state.results.pop();
+      }
+      renderResultsList();
+      saveState();
+    }
+
+    function renderResultsList() {
+      resultsCountBadge.textContent = state.results.length;
+      resultsListContainer.innerHTML = '';
+
+      if (state.results.length === 0) {
+        resultsListContainer.innerHTML = `
+          <div class="empty-state">
+            <p class="empty-state-title">No results yet</p>
+            <p class="empty-state-sub">Spin the wheel to track your winning results here.</p>
+          </div>
+        `;
+        return;
+      }
+
+      state.results.forEach((entry, idx) => {
+        const itemEl = document.createElement('div');
+        itemEl.className = 'result-item';
+        itemEl.innerHTML = `
+          <div class="result-left">
+            <span class="result-num">#${state.results.length - idx}</span>
+            <span class="result-dot" style="background-color: ${entry.color}"></span>
+            <span class="result-text">${escapeHtml(entry.text)}</span>
+          </div>
+          <span class="result-time">${entry.time}</span>
+        `;
+        resultsListContainer.appendChild(itemEl);
+      });
+    }
+
+    // =========================================================================
+    // 11. CONFETTI CELEBRATION ENGINE
+    // =========================================================================
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function launchConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      confettiParticles = [];
+
+      const colors = PALETTES.vibrant.colors;
+      for (let i = 0; i < 110; i++) {
+        confettiParticles.push({
+          x: window.innerWidth / 2 + (Math.random() - 0.5) * 140,
+          y: window.innerHeight / 2 - 40,
+          vx: (Math.random() - 0.5) * 18,
+          vy: (Math.random() - 0.85) * 18,
+          size: 6 + Math.random() * 6,
+          color: colors[i % colors.length],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 14,
+          alpha: 1
+        });
+      }
+
+      if (!confettiAnimId) {
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.45;
+        p.vx *= 0.98;
+        p.rotation += p.vRot;
+        p.alpha -= 0.012;
+
+        if (p.alpha > 0) {
+          cCtx.save();
+          cCtx.globalAlpha = Math.max(0, p.alpha);
+          cCtx.translate(p.x, p.y);
+          cCtx.rotate((p.rotation * Math.PI) / 180);
+          cCtx.fillStyle = p.color;
+          cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          cCtx.restore();
+        }
+      });
+
+      confettiParticles = confettiParticles.filter(p => p.alpha > 0 && p.y < confettiCanvas.height + 30);
+
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // =========================================================================
+    // 12. EVENT LISTENERS & HELPERS
+    // =========================================================================
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2500);
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Spin triggers
+    spinCenterBtn.addEventListener('click', spinWheel);
+    quickSpinBtn.addEventListener('click', spinWheel);
+    wheelCanvas.addEventListener('click', spinWheel);
+
+    // Keyboard shortcut (Spacebar when not typing in inputs)
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space') {
+        const tag = document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        e.preventDefault();
+        if (!winnerModal.classList.contains('hidden')) {
+          closeWinnerModal();
+        } else {
+          spinWheel();
+        }
+      } else if (e.code === 'Escape' && !winnerModal.classList.contains('hidden')) {
+        closeWinnerModal();
+      }
+    });
+
+    // Title edit
+    wheelTitleInput.addEventListener('input', e => {
+      state.title = e.target.value;
+      saveState();
+    });
+
+    // Preset selector
+    presetSelect.addEventListener('change', e => {
+      if (e.target.value) {
+        loadPreset(e.target.value, true);
+        e.target.value = '';
+      }
+    });
+
+    // Dark Mode toggle
+    themeToggleBtn.addEventListener('click', () => {
+      state.settings.darkMode = !(state.settings.darkMode !== false);
+      syncAllUI();
+    });
+
+    // Sound toggles
+    function toggleSound(enabled) {
+      state.settings.soundEnabled = enabled;
+      syncAllUI();
+      if (enabled) playTickSound();
+    }
+    muteBtn.addEventListener('click', () => toggleSound(!state.settings.soundEnabled));
+    soundSettingsToggle.addEventListener('change', e => toggleSound(e.target.checked));
+
+    // Share button
+    shareBtn.addEventListener('click', generateShareLink);
+
+    // Tab switching
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        Object.entries(tabContents).forEach(([key, el]) => {
+          el.classList.toggle('hidden', key !== target);
+        });
+      });
+    });
+
+    // Add choice form
+    addChoiceForm.addEventListener('submit', e => {
+      e.preventDefault();
+      addChoice(newChoiceInput.value);
+      newChoiceInput.value = '';
+      newChoiceInput.focus();
+    });
+
+    // List vs Bulk mode toggle
+    modeListBtn.addEventListener('click', () => {
+      activeMode = 'list';
+      modeListBtn.classList.add('active');
+      modeBulkBtn.classList.remove('active');
+      choicesListContainer.classList.remove('hidden');
+      bulkEditContainer.classList.add('hidden');
+    });
+
+    modeBulkBtn.addEventListener('click', () => {
+      activeMode = 'bulk';
+      modeBulkBtn.classList.add('active');
+      modeListBtn.classList.remove('active');
+      bulkEditContainer.classList.remove('hidden');
+      choicesListContainer.classList.add('hidden');
+      syncBulkTextarea();
+    });
+
+    // Bulk textarea live sync
+    bulkTextarea.addEventListener('input', () => {
+      const lines = bulkTextarea.value
+        .split('\n')
+        .map(l => l.trim())
+        .filter(l => l.length > 0);
+
+      state.items = lines.map((text, idx) => ({
+        id: state.items[idx] ? state.items[idx].id : generateId(),
+        text,
+        color: state.items[idx] ? state.items[idx].color : getPaletteColor(idx)
+      }));
+
+      sliceCountBadge.textContent = state.items.length;
+      renderChoicesList();
+      drawWheel();
+      saveState();
+    });
+
+    // Delegated events inside Choices List
+    choicesListContainer.addEventListener('input', e => {
+      const idx = Number(e.target.dataset.index);
+      if (Number.isNaN(idx) || !state.items[idx]) return;
+
+      if (e.target.classList.contains('choice-text-input')) {
+        state.items[idx].text = e.target.value;
+        drawWheel();
+        saveState();
+      } else if (e.target.classList.contains('color-swatch-input')) {
+        state.items[idx].color = e.target.value;
+        e.target.parentElement.style.backgroundColor = e.target.value;
+        drawWheel();
+        saveState();
+      }
+    });
+
+    choicesListContainer.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const idx = Number(btn.dataset.index);
+
+      if (action === 'delete') {
+        removeChoiceByIndex(idx);
+      } else if (action === 'up' && idx > 0) {
+        const temp = state.items[idx - 1];
+        state.items[idx - 1] = state.items[idx];
+        state.items[idx] = temp;
+        syncAllUI();
+      } else if (action === 'down' && idx < state.items.length - 1) {
+        const temp = state.items[idx + 1];
+        state.items[idx + 1] = state.items[idx];
+        state.items[idx] = temp;
+        syncAllUI();
+      }
+    });
+
+    // Shuffle, Sort, Clear All
+    shuffleBtn.addEventListener('click', () => {
+      if (state.items.length < 2) return;
+      for (let i = state.items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.items[i], state.items[j]] = [state.items[j], state.items[i]];
+      }
+      syncAllUI();
+      showToast('Choices shuffled!');
+    });
+
+    sortBtn.addEventListener('click', () => {
+      if (state.items.length < 2) return;
+      state.items.sort((a, b) => a.text.localeCompare(b.text));
+      syncAllUI();
+      showToast('Choices sorted A–Z!');
+    });
+
+    clearAllBtn.addEventListener('click', () => {
+      if (state.items.length === 0) return;
+      state.items = [];
+      currentRotation = 0;
+      syncAllUI();
+      showToast('All choices cleared.');
+    });
+
+    // Settings controls
+    durationSlider.addEventListener('input', e => {
+      state.settings.duration = Number(e.target.value);
+      durationValueLabel.textContent = `${state.settings.duration} second${state.settings.duration === 1 ? '' : 's'}`;
+      saveState();
+    });
+
+    autoRemoveToggle.addEventListener('change', e => {
+      state.settings.autoRemove = e.target.checked;
+      saveState();
+    });
+
+    clearResultsBtn.addEventListener('click', () => {
+      state.results = [];
+      renderResultsList();
+      saveState();
+      showToast('Results cleared.');
+    });
+
+    // Winner modal controls
+    function closeWinnerModal() {
+      winnerModal.classList.add('hidden');
+    }
+
+    modalDoneBtn.addEventListener('click', closeWinnerModal);
+
+    modalRemoveBtn.addEventListener('click', () => {
+      if (lastWinnerIndex !== null && state.items[lastWinnerIndex]) {
+        const removedName = state.items[lastWinnerIndex].text;
+        removeChoiceByIndex(lastWinnerIndex);
+        lastWinnerIndex = null;
+        showToast(`Removed "${removedName}" from wheel.`);
+      }
+      closeWinnerModal();
+    });
+
+    winnerModal.addEventListener('click', e => {
+      if (e.target === winnerModal) {
+        closeWinnerModal();
+      }
+    });
+
+    // Responsive Resize Observer
+    window.addEventListener('resize', resizeWheelCanvas);
+
+    // =========================================================================
+    // 13. INITIALIZATION
+    // =========================================================================
+    window.onload = function () {
+      loadInitialState();
+      syncAllUI();
+      resizeWheelCanvas();
+    };
+  </script>
+</body>
+</html>
